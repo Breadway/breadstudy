@@ -26,5 +26,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # The item-gate tests shell out to python3+sympy (present on the
+      # hestia host, absent on a fresh ubuntu-latest runner).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install sympy
+
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
