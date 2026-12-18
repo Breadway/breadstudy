@@ -1,0 +1,30 @@
+name: check
+
+# GitHub-hosted edition of the former Forgejo check (INFRA-327): same
+# clippy and test commands, on ubuntu-latest with the same Rust
+# toolchain as the hestia host. Branch pushes are added because
+# work branches live on the Forgejo remote and reach GitHub
+# through the mirror; pull_request and main triggers are kept.
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/**', 'fix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
