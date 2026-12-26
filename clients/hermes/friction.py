@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -71,13 +72,29 @@ def is_allowed(title: str, cfg: FrictionConfig) -> bool:
     return any(token in lowered for token in cfg.allowlist)
 
 
+def knead_state() -> dict:
+    proc = subprocess.run(["knead", "msg", '{"request":"state"}'],
+                          capture_output=True, text=True, timeout=5)
+    return json.loads(proc.stdout)["data"]
+
+
+def empty_workspace(state: dict) -> int:
+    """Knead's workspaces have no names, and the last one is always empty."""
+    screen = next(s for s in state["screens"] if s["active"])
+    return screen["workspaces"][-1]["number"]
+
+
 def switch_workspace(runner: Runner, name: str) -> str:
-    """Try sway, hyprland, then i3 in order. Returns the tool used or dry-run."""
+    """Try knead, sway, hyprland, then i3 in order. Returns the tool used or dry-run."""
     candidates = [
         (["swaymsg", "workspace", name], "swaymsg"),
         (["hyprctl", "dispatch", "workspace", name], "hyprctl"),
         (["i3-msg", "workspace", name], "i3-msg"),
     ]
+    if os.environ.get("KNEAD_SOCKET"):
+        number = int(name) if name.isdigit() else empty_workspace(knead_state())
+        request = {"request": "do", "action": "focus", "workspace": number}
+        candidates = [(["knead", "msg", json.dumps(request)], "knead")]
     for argv, tool in candidates:
         if runner.dry_run or shutil.which(argv[0]):
             runner.run(argv)

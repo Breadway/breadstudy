@@ -1,10 +1,15 @@
 """STUDY-3 checks: start/end cycle, 60s off-task pause, escape hatch."""
+import os
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from friction import (FrictionConfig, Runner, Session, is_allowed)
+from focus_watch import knead_title
+from friction import (FrictionConfig, Runner, Session, empty_workspace, is_allowed)
+
+# The checks are written for the other compositors.
+os.environ.pop("KNEAD_SOCKET", None)
 
 
 def make_session(tmp: str) -> tuple[Session, Runner, FrictionConfig]:
@@ -17,6 +22,14 @@ def make_session(tmp: str) -> tuple[Session, Runner, FrictionConfig]:
 
 def main() -> int:
     failures = []
+    # 0. Knead's state says which window is in front, and which workspace is free.
+    window = {"id": 5, "focused": True}
+    state = {"screens": [{"active": True, "workspaces": [
+        {"number": 1, "active": True, "windows": [window]},
+        {"number": 2, "active": False, "windows": []}]}],
+        "windows": {"5": {"app": "zen", "title": "Study"}}}
+    if knead_title(state) != "zen Study" or empty_workspace(state) != 2:
+        failures.append("Knead's state was misread")
     with tempfile.TemporaryDirectory() as td:
         # 1. Start/end cycle on hermes semantics.
         session, runner, cfg = make_session(td)

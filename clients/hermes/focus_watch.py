@@ -4,6 +4,7 @@ Escape: type bail on stdin, or write it to <state-dir>/bail-requested.
 Soft friction only: unknown focus never blocks, the timer just keeps going.
 """
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -11,11 +12,24 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from friction import FrictionConfig, Runner, Session
+from friction import FrictionConfig, Runner, Session, knead_state
+
+
+def knead_title(state: dict) -> str:
+    """The app and title of the window in front, from Knead's state."""
+    for screen in state["screens"]:
+        for space in screen["workspaces"] if screen["active"] else []:
+            for window in space["windows"] if space["active"] else []:
+                if window["focused"]:
+                    about = state["windows"][str(window["id"])]
+                    return f"{about['app']} {about['title']}"[:160]
+    return "knead:unknown"
 
 
 def active_title() -> str:
     try:
+        if os.environ.get("KNEAD_SOCKET"):
+            return knead_title(knead_state())
         if shutil.which("swaymsg"):
             proc = subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True,
                                   text=True, timeout=5)
