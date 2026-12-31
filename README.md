@@ -51,3 +51,9 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 python3 web/tests/check_pwa.py
 ```
+
+## License
+
+The project is licensed under the MIT License; see [LICENSE](LICENSE).
+
+Third-party components and their licences are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
