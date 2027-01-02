@@ -95,7 +95,15 @@ async fn real_vault_index_is_idempotent_and_resolves_test6() {
 
 #[tokio::test]
 async fn geometry_practice_set_parses_expected_shape() {
-    let text = std::fs::read_to_string(vault_root().join("Geometry").join("Geometry Practice.md"))
+    let vault = vault_root();
+    if !vault.is_dir() {
+        eprintln!(
+            "skipping geometry practice test: vault checkout missing at {}",
+            vault.display()
+        );
+        return;
+    }
+    let text = std::fs::read_to_string(vault.join("Geometry").join("Geometry Practice.md"))
         .expect("geometry practice must exist");
     let set = breadstudy_server::indexer::parse_practice_set("Geometry Practice", &text);
     assert_eq!(set.questions.len(), 17, "expected 17 practice questions");
